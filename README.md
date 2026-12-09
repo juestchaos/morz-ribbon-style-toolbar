@@ -69,6 +69,7 @@ Morz 编辑器的 Ribbon 风格格式工具栏插件。
 
 ## 更新记录
 
+- **0.1.6** 修复「插件不兼容，被强制停用」：`minAppVersion` 由 `0.3.0` 降到 `0.1.0`。Morz 存在两套版本号——对外 `0.1.x`（当前 0.1.15）与核心 `0.3.x`（exe 内 0.3.15），门槛写成 `0.3.0` 后按对外版本比较即判定「需要更新 Morz」，插件被停用。顺带核对 SDK 能力集 v1.2：`ctx.editor.view/cm/runCommand`、`ctx.views.active/onChange`、`ctx.ui.floatingHost`、`ctx.settings.*`、`ctx.timers`、`ctx.onDispose` 均在契约内，代码无需改动
 - **0.1.5** 新增「完全隐藏」按钮（斜杠眼睛）：一键让 Ribbon 从任何视图消失并归还原生格式栏，双击编辑区顶部 / 命令面板 / 设置开关三处可恢复。**同时修掉一个 CSS 结构错误**：`.mzr-ribbon` 规则里被插进了一条 `.mzr-ribbon.is-off{display:none}`，导致整条规则连同 `padding` / `width` 一起作废、`is-off` 的隐藏从未生效——这也是此前「非 md 视图照样显示 Ribbon」的直接原因
 - **0.1.4** 收起态重做为 Office 式组名条（28px）：右侧常驻展开/收起箭头，点组名弹出该组功能、双击组名切换；状态持久化。非 Markdown 视图误显时，一条 28px 的条不再挤占编辑区
 - **0.1.3** 修复「插件视图（日历等）顶上仍挂着 Ribbon」：补 `views` 权限（缺它时 `ctx.views` 取不到，判定退化成只看路径，而路径在插件视图下仍是上一个 .md），并加「编辑器 DOM 是否还在页面上且有尺寸」这一硬判据与 400ms 心跳兜底；卸载路径补上节点与样式的清理，安全模式后不再留幽灵工具栏
@@ -82,9 +83,9 @@ Morz 编辑器的 Ribbon 风格格式工具栏插件。
 |---|---|
 | 仓库 | https://github.com/juestchaos/morz-ribbon-style-toolbar |
 | 插件 id | `morz-ribbon` |
-| 版本 / tag | `0.1.5` / `v0.1.5` |
-| Release | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases/tag/v0.1.5 |
-| 最低客户端 | `0.3.0`（实测 0.3.4） |
+| 版本 / tag | `0.1.6` |
+| Release | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases |
+| 最低客户端 | `0.1.0`（不设门槛；客户端 0.1.x 对外版本与 0.3.x 核心版本并存，门槛写死会误判） |
 | 入口 | `main.js`，导出 `activate` / `deactivate` |
 | 许可 | MIT |
 

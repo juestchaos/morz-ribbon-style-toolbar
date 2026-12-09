@@ -1,4 +1,4 @@
-/* morz-ribbon v0.1.5 — 把 Morz 单行格式工具栏重排为分组 Ribbon
+/* morz-ribbon v0.1.6 — 把 Morz 单行格式工具栏重排为分组 Ribbon
  * 功能范围与原生 .toolbar-top 的 25 个按钮一一对应，不新增、不删减。
  * 依赖公开 SDK：ctx.editor.runCommand / ctx.active / ctx.editor.view / ctx.vault.writeBlob
  */
