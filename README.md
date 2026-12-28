@@ -1,94 +1,98 @@
 # morz-ribbon-style-toolbar
 
-Morz 编辑器的 Ribbon 风格格式工具栏插件。
+A Ribbon-style formatting toolbar plugin for the Morz editor.
 
-把单行格式栏重排为两行分组 Ribbon：原生 **25 项**全部保留，另把藏在菜单里的 **正文**、**下划线** 提升为一级按钮，共 **27 个按钮**。
+It rearranges the single-row formatting bar into a two-row grouped Ribbon: all **25 native buttons** are kept, and **Body** and **Underline** — previously buried in menus — are promoted to first-level buttons, for **27 buttons** in total.
 
-**启用即接管**：挂载后自动隐藏原生格式栏，编辑器顶部只留一条 Ribbon；关掉插件原生栏自动恢复。
+**Takes over on enable**: once mounted, the native format bar is hidden automatically and only the Ribbon remains at the top of the editor; turning the plugin off restores the native bar.
 
-## 组内排布
+> Chinese documentation: [README.zh.md](README.zh.md). On Morz 0.3.17+, the plugin intro dialog picks the README that matches the UI language.
 
-行优先，每组每行 2 个（列数 = ⌈项数 / 2⌉），所以同组内语义相邻的两项始终并排，不会出现上下错开：
+## Layout within groups
 
-| 组 | 第一行 | 第二行 |
+Row-major, two items per row in each group (columns = ⌈items / 2⌉), so semantically adjacent items in the same group always stay side by side instead of staggering vertically:
+
+| Group | Row 1 | Row 2 |
 |---|---|---|
-| 编辑 | 撤销、重做 | 清除格式 |
-| 标题 | H2、H3 | 标题▾、正文 |
-| 字符 | 加粗、斜体、下划线 | 高亮、注释、格式▾ |
-| 段落 | 无序、有序、任务 | 引用、Callout |
-| 插入 | 表格、图片、目录 | YAML、表情、代码块 |
-| 视图 | 专注模式、全屏 | 阅读模式 |
+| Edit | Undo, Redo | Clear formatting |
+| Heading | H2, H3 | Heading ▾, Body |
+| Font | Bold, Italic, Underline | Highlight, Comment, Formats ▾ |
+| Block | Bulleted list, Numbered list, Task list | Quote, Callout |
+| Insert | Table, Image, Table of contents | YAML, Emoji, Code block |
+| View | Focus mode, Fullscreen | Reading mode |
 
-## 安装
+## Installation
 
-**插件市场**：Morz → 设置 → 第三方插件 → 市场 → 搜索「Ribbon 工具栏」。
+**Plugin marketplace**: Morz → Settings → Third-party plugins → Marketplace → search for "Ribbon Toolbar".
 
-**手动**：把 `manifest.json`、`main.js`、`icon.svg` 放进 `%APPDATA%\com.morz.editor\plugins\morz-ribbon\`，再到设置 → 第三方插件 → **刷新** → 启用。
-目录不对时：设置 → 第三方插件 → 「打开目录」，把本文件夹复制进去后刷新。
+**Manual**: copy `manifest.json`, `main.js`, and `icon.svg` into `%APPDATA%\com.morz.editor\plugins\morz-ribbon\`, then go to Settings → Third-party plugins → **Refresh** → enable.
+If that directory does not exist: Settings → Third-party plugins → "Open folder", copy this folder in, then refresh.
 
-## 行为
+## Behavior
 
-| 项 | 说明 |
+| Item | Description |
 |---|---|
-| 挂载位置 | `ctx.ui.floatingHost`（回退 `.editor-pane`），`position:sticky` 贴在编辑区顶部；切换文档时若宿主换了面板会跟随 |
-| 重复挂载 | 幂等：挂载前清掉历史 `.mzr-ribbon` 与旧样式，热重载不会叠出两条 |
-| 收起 / 展开 | Office 式：右侧常驻箭头把两行 Ribbon 收成一条 **28px 的组名条**（6 个组名 pill），点任一组名弹出该组全部功能；再点箭头展开。双击组名同样切换；状态写入设置，重启保持。命令面板：「Ribbon：收起 / 展开工具栏」 |
-| 完全隐藏 | 右上角第二个按钮（斜杠眼睛）：Ribbon 从页面上彻底消失，同时把原生格式栏还回来。恢复三条路：**双击编辑区顶部边缘**、命令面板「Ribbon：显示 / 隐藏工具栏」、设置面板「完全隐藏 Ribbon」开关。状态持久化，重启仍是隐藏 |
-| 生效范围 | 仅 Markdown 文档视图。三重判据：`ctx.views.active().kind === "editor"`、编辑器 DOM 仍在页面上且有尺寸、路径以 `.md` / `.markdown` / `.mdx` 结尾；空白页、附件、插件视图（如日历）不显示 Ribbon，原生栏同时恢复 |
-| 视图切换 | `ctx.views.onChange` 与 `ctx.active.onPathChange` 立即重算；另有 400ms 低频心跳比对判定结果兜底，只在结果变化时动 DOM |
-| 卸载 | `deactivate` 与 `ctx.onDispose` 都走同一条幂等清理：移除 Ribbon 节点、弹出的面板与注入样式，并还原原生格式栏。安全模式 / 崩溃恢复后不会留下浮在所有视图上的幽灵工具栏 |
-| 隐藏原生栏 | 默认开启，整槽隐藏 `.toolbar-top-slot`（41px 一并回收，不留空白）；设置里可关掉改成双栏并存 |
-| 弹层 | 标题▾（7 项）、格式▾（9 项）、表情（46 个）、整组折叠（按组动态）均为插件自绘，`position:fixed` 自动避让边界 |
+| Mount point | `ctx.ui.floatingHost` (fallback `.editor-pane`), `position:sticky` at the top of the editor; follows the host if it moves to another pane when switching documents |
+| Repeated activation | Idempotent: stale `.mzr-ribbon` nodes and injected styles are removed before mounting, so hot reload never stacks two bars |
+| Collapse / expand | Office-style: a persistent arrow on the right collapses the two-row Ribbon into a **28px group bar** (6 group-name pills); click a group name to pop up all of its commands, click the arrow again to expand. Double-clicking a group name toggles too; state is persisted across restarts. Command palette: "Ribbon: Collapse / expand toolbar" |
+| Fully hidden | Second button at the top right (crossed-out eye): the Ribbon disappears from the page entirely and the native format bar comes back. Three ways back: **double-click the top edge of the editor**, command palette "Ribbon: Show / hide toolbar", or the "Hide Ribbon completely" switch in settings. Persisted across restarts |
+| Scope | Markdown document views only. Three checks: `ctx.views.active().kind === "editor"`, the editor DOM is still attached and has size, and the path ends with `.md` / `.markdown` / `.mdx`; blank pages, attachments, and plugin views (e.g. Calendar) show no Ribbon and restore the native bar |
+| View switching | Re-evaluated immediately on `ctx.views.onChange` and `ctx.active.onPathChange`; a low-frequency 400ms heartbeat compares the result as a fallback and only touches the DOM when it changes |
+| Unload | `deactivate` and `ctx.onDispose` share one idempotent cleanup: remove Ribbon nodes, popups, and injected styles, and restore the native format bar — no ghost toolbar left over after safe mode / crash recovery |
+| Hide native bar | Enabled by default: hides the whole `.toolbar-top-slot` (reclaiming its 41px, no blank gap); can be turned off in settings to let both bars coexist |
+| Popups | Heading ▾ (7 items), Formats ▾ (9 items), Emoji (46), and per-group fold popups are drawn by the plugin; `position:fixed` keeps them inside the viewport |
+| Language (i18n) | Follows the host UI language. Manifest provides English `name` / `description` plus `nameI18n.zh` / `descriptionI18n.zh`; every runtime string goes through `ctx.i18n.t(key, { en, zh })`. Hosts without `ctx.i18n` fall back to Chinese |
 
-## 命令映射（27 项）
+## Command mapping (27 items)
 
-| 类别 | 数量 | 实现 |
+| Category | Count | Implementation |
 |---|---|---|
-| 直通 `ctx.editor.runCommand` | 21 | 清除格式、H2/H3、标题菜单、正文、加粗、斜体、下划线、高亮、注释、格式菜单 9 项、列表×3、引用、Callout、表格、目录、YAML、代码块、全屏 |
-| 自建 / 近似 | 4 | 撤销、重做（SDK 未暴露 history，转发快捷键）、本地图片（`input[type=file]` + `vault.writeBlob`）、表情（内置面板） |
-| 缺口 | 2 | 专注模式、阅读模式——宿主内建，插件无公开接口，点击给出明确提示 |
+| Direct `ctx.editor.runCommand` | 21 | Clear formatting, H2/H3, heading menu, Body, Bold, Italic, Underline, Highlight, Comment, 9 format-menu items, Lists ×3, Quote, Callout, Table, TOC, YAML, Code block, Fullscreen |
+| Custom / approximate | 4 | Undo, Redo (SDK does not expose history; shortcuts are forwarded), Local image (`input[type=file]` + `vault.writeBlob`), Emoji (built-in panel) |
+| Gaps | 2 | Focus mode, Reading mode — built into the host with no public plugin API; clicking shows a clear notice |
 
-## 已知限制
+## Known limitations
 
-- 行内格式的「激活态」为近似判断（依据光标邻近文本标记），不是语法树精确解析
-- 「正文」（降为段落）依赖 `setHeading(0)`，SDK 未文档化，失败时会提示
-- 隐藏原生栏依赖 `.toolbar-top-slot` / `.toolbar-top` 类名，属于文档未承诺的内部结构，宿主改版后可能失效
-- 撤销/重做依赖向编辑器派发 `Ctrl/Cmd+Z`，非官方命令通道
-- 分屏时只挂一条 Ribbon，非活动面板不再有自己的工具栏
+- Inline-format "active" states are approximate (based on text markers near the cursor), not exact syntax-tree parsing
+- "Body" (demote to paragraph) relies on `setHeading(0)`, which is undocumented in the SDK; a notice appears on failure
+- Hiding the native bar relies on `.toolbar-top-slot` / `.toolbar-top` class names, internal structure not promised by the docs, so it may break after a host redesign
+- Undo/redo dispatches `Ctrl/Cmd+Z` to the editor rather than an official command channel
+- With split panes only one Ribbon is mounted; the inactive pane no longer has its own toolbar
 
-## 权限
+## Permissions
 
-| 权限 | 用途 |
+| Permission | Purpose |
 |---|---|
-| `workspace` | 挂载 Ribbon 到编辑区，隐藏原生格式栏 |
-| `views` | 读取 `ctx.views.active()` 判断当前是不是文档视图 |
-| `editor:insert` | `runCommand` 派发全部格式命令 |
-| `editor:direct` | 读取选区与光标状态，显示按钮激活态 |
-| `settings` | 保存「隐藏原生格式栏」等开关 |
-| `vault:write` | 本地图片写入 `assets/` |
+| `workspace` | Mount the Ribbon into the editor area and hide the native format bar |
+| `views` | Read `ctx.views.active()` to tell whether the current view is a document view |
+| `editor:insert` | Dispatch all formatting commands through `runCommand` |
+| `editor:direct` | Read selection and cursor state to show active button states |
+| `settings` | Persist "Hide native format bar" and other switches |
+| `vault:write` | Write local images into `assets/` |
 
-## 更新记录
+## Changelog
 
-- **0.1.6** 修复「插件不兼容，被强制停用」：`minAppVersion` 由 `0.3.0` 降到 `0.1.0`。Morz 存在两套版本号——对外 `0.1.x`（当前 0.1.15）与核心 `0.3.x`（exe 内 0.3.15），门槛写成 `0.3.0` 后按对外版本比较即判定「需要更新 Morz」，插件被停用。顺带核对 SDK 能力集 v1.2：`ctx.editor.view/cm/runCommand`、`ctx.views.active/onChange`、`ctx.ui.floatingHost`、`ctx.settings.*`、`ctx.timers`、`ctx.onDispose` 均在契约内，代码无需改动
-- **0.1.5** 新增「完全隐藏」按钮（斜杠眼睛）：一键让 Ribbon 从任何视图消失并归还原生格式栏，双击编辑区顶部 / 命令面板 / 设置开关三处可恢复。**同时修掉一个 CSS 结构错误**：`.mzr-ribbon` 规则里被插进了一条 `.mzr-ribbon.is-off{display:none}`，导致整条规则连同 `padding` / `width` 一起作废、`is-off` 的隐藏从未生效——这也是此前「非 md 视图照样显示 Ribbon」的直接原因
-- **0.1.4** 收起态重做为 Office 式组名条（28px）：右侧常驻展开/收起箭头，点组名弹出该组功能、双击组名切换；状态持久化。非 Markdown 视图误显时，一条 28px 的条不再挤占编辑区
-- **0.1.3** 修复「插件视图（日历等）顶上仍挂着 Ribbon」：补 `views` 权限（缺它时 `ctx.views` 取不到，判定退化成只看路径，而路径在插件视图下仍是上一个 .md），并加「编辑器 DOM 是否还在页面上且有尺寸」这一硬判据与 400ms 心跳兜底；卸载路径补上节点与样式的清理，安全模式后不再留幽灵工具栏
-- **0.1.2** 只在 Markdown 文档视图生效（已撤销发布）：按 `ctx.views.active().kind` 与文档扩展名判断
-- **0.1.1** 首次公开发布。宽度按父容器测量，修复右侧面板打开时工具栏被覆盖；窄屏整组折叠为「组名 ▾」，保持两行结构与高度；重复挂载幂等，不叠画
-- **0.1.0** 25 项功能映射、6 分组、两处弹出菜单
+- **0.1.7** Added i18n support and split the README by language. `manifest.json` now uses English `name` / `description` with `nameI18n.zh` / `descriptionI18n.zh` and `category: editing`; every user-visible string in `main.js` (button labels, menus, popups, notices, settings schema, command names, ARIA labels) now goes through `ctx.i18n.t(key, { en, zh })` and follows the host UI language, falling back to Chinese on hosts without `ctx.i18n`. English group names are wider, so folded group chips get a wider width tier (`mzr-en`) synced with the width calculation. Also fixed text-icon glyphs in the fold popup being squeezed into 16px and touching the label. `README.md` is now English, with the Chinese version in `README.zh.md`
+- **0.1.6** Fixed "plugin incompatible and force-disabled": lowered `minAppVersion` from `0.3.0` to `0.1.0`. Morz carries two version series — the public `0.1.x` (currently 0.1.15) and the core `0.3.x` (0.3.15 inside the exe); a `0.3.0` threshold compared against the public version was treated as "Morz needs an update" and disabled the plugin. Also verified against SDK capability set v1.2: `ctx.editor.view/cm/runCommand`, `ctx.views.active/onChange`, `ctx.ui.floatingHost`, `ctx.settings.*`, `ctx.timers`, and `ctx.onDispose` are all within contract, so no code change was needed
+- **0.1.5** Added the "Fully hidden" button (crossed-out eye): hides the Ribbon from every view in one click and restores the native format bar; recoverable via double-click on the top of the editor, the command palette, or the settings switch. **Also fixed a CSS structure bug**: a `.mzr-ribbon.is-off{display:none}` rule had been inserted inside the `.mzr-ribbon` rule, invalidating the whole rule including `padding` / `width` and making `is-off` hiding never take effect — the direct cause of "Ribbon still shows in non-md views"
+- **0.1.4** Reworked the collapsed state into an Office-style group bar (28px): persistent expand/collapse arrow on the right, click a group name to pop up its commands, double-click a group name to toggle; persisted. In the event of showing on a non-Markdown view, a 28px strip no longer crowds the editor
+- **0.1.3** Fixed "Ribbon still mounted on plugin views (Calendar etc.)": added the `views` permission (without it `ctx.views` was unavailable, so the check fell back to path only — which still pointed at the last `.md` while on a plugin view), added the hard check "editor DOM is still attached and has size", and a 400ms heartbeat fallback; cleanup now removes nodes and styles on unload so safe mode leaves no ghost toolbar
+- **0.1.2** Restricted to Markdown document views only (release withdrawn): checked `ctx.views.active().kind` and the document extension
+- **0.1.1** First public release. Measures width from the parent container, fixing the toolbar being covered when the right panel opens; narrow screens fold whole groups into "Group ▾" while keeping the two-row structure and height; repeated mounts are idempotent
+- **0.1.0** 25-command mapping, 6 groups, two popup menus
 
-## 发布信息
+## Release info
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 仓库 | https://github.com/juestchaos/morz-ribbon-style-toolbar |
-| 插件 id | `morz-ribbon` |
-| 版本 / tag | `0.1.6` |
-| Release | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases |
-| 最低客户端 | `0.1.0`（不设门槛；客户端 0.1.x 对外版本与 0.3.x 核心版本并存，门槛写死会误判） |
-| 入口 | `main.js`，导出 `activate` / `deactivate` |
-| 许可 | MIT |
+| Repository | https://github.com/juestchaos/morz-ribbon-style-toolbar |
+| Plugin id | `morz-ribbon` |
+| Version / tag | `0.1.7` |
+| Releases | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases |
+| Minimum client | `0.1.0` (no gate; the public 0.1.x and core 0.3.x series coexist, a hard threshold causes false mismatches) |
+| Entry | `main.js`, exports `activate` / `deactivate` |
+| License | MIT |
 
-## 作者
+## Author
 
 PKMer

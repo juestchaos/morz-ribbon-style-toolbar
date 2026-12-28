@@ -1,5 +1,6 @@
-/* morz-ribbon v0.1.6 — 把 Morz 单行格式工具栏重排为分组 Ribbon
+/* morz-ribbon v0.1.7 — 把 Morz 单行格式工具栏重排为分组 Ribbon
  * 功能范围与原生 .toolbar-top 的 25 个按钮一一对应，不新增、不删减。
+ * i18n：manifest 提供中英文元信息，运行期文案统一走 ctx.i18n.t(key, { en, zh }) 实时获取，旧宿主无 ctx.i18n 时回退中文。
  * 依赖公开 SDK：ctx.editor.runCommand / ctx.active / ctx.editor.view / ctx.vault.writeBlob
  */
 'use strict';
@@ -39,73 +40,75 @@ var ICONS = {
  * p = 按钮保留优先级（组内实在要收时用）。
  * foldP = 整组折叠优先级，越小越先被压成「组名 ▾」。编辑组 99 表示永不折叠（撤销/重做不能藏）。 */
 var GROUPS = [
-  { name: '编辑', foldP: 99, items: [
-    { id: 'undo',    icon: 'undo',   label: '撤销',     p: 100, act: { t: 'key', key: 'z' } },
-    { id: 'redo',    icon: 'redo',   label: '重做',     p: 100, act: { t: 'key', key: 'y' } },
-    { id: 'clear',   icon: 'eraser', label: '清除格式', p: 10,  act: { t: 'cmd', name: 'clearFormat' } }
+  { id: 'edit', nameEn: 'Edit', nameZh: '编辑', foldP: 99, items: [
+    { id: 'undo',    icon: 'undo',   labelEn: 'Undo',     labelZh: '撤销',     p: 100, act: { t: 'key', key: 'z' } },
+    { id: 'redo',    icon: 'redo',   labelEn: 'Redo',     labelZh: '重做',     p: 100, act: { t: 'key', key: 'y' } },
+    { id: 'clear',   icon: 'eraser', labelEn: 'Clear formatting', labelZh: '清除格式', p: 10,  act: { t: 'cmd', name: 'clearFormat' } }
   ]},
-  { name: '标题', foldP: 40, items: [
-    { id: 'h2',   txt: 'H2', label: '标题 2', p: 85, act: { t: 'cmd', name: 'setHeading', args: [2] } },
-    { id: 'h3',   txt: 'H3', label: '标题 3', p: 70, act: { t: 'cmd', name: 'setHeading', args: [3] } },
-    { id: 'head', txt: 'H', caret: true, label: '标题级别', p: 100, act: { t: 'menu', menu: 'heading' } },
-    { id: 'para', txt: '正文', cjk: true, label: '正文（降为段落）', p: 55, act: { t: 'heading', level: 0 } }
+  { id: 'heading', nameEn: 'Heading', nameZh: '标题', foldP: 40, items: [
+    { id: 'h2',   txt: 'H2', labelEn: 'Heading 2', labelZh: '标题 2', p: 85, act: { t: 'cmd', name: 'setHeading', args: [2] } },
+    { id: 'h3',   txt: 'H3', labelEn: 'Heading 3', labelZh: '标题 3', p: 70, act: { t: 'cmd', name: 'setHeading', args: [3] } },
+    { id: 'head', txt: 'H', caret: true, labelEn: 'Heading level', labelZh: '标题级别', p: 100, act: { t: 'menu', menu: 'heading' } },
+    { id: 'para', txtEn: 'Body', txtZh: '正文', cjk: true, labelEn: 'Body text (demote to paragraph)', labelZh: '正文（降为段落）', p: 55, act: { t: 'heading', level: 0 } }
   ]},
-  { name: '字符', foldP: 50, items: [
-    { id: 'strong',    icon: 'bold',      label: '加粗',   p: 95, act: { t: 'cmd', name: 'toggleFormat', args: ['strong'] } },
-    { id: 'emphasis',  icon: 'italic',    label: '斜体',   p: 80, act: { t: 'cmd', name: 'toggleFormat', args: ['emphasis'] } },
-    { id: 'underline', icon: 'underline', label: '下划线', p: 62, act: { t: 'cmd', name: 'toggleFormat', args: ['underline'] } },
-    { id: 'highlight', icon: 'highlight', label: '高亮',   p: 25, act: { t: 'cmd', name: 'applyHighlight' } },
-    { id: 'comment',   icon: 'comment',   label: '注释',   p: 12, act: { t: 'cmd', name: 'toggleFormat', args: ['comment'] } },
-    { id: 'fmt',       icon: 'type', caret: true, label: '更多字符格式', p: 100, act: { t: 'menu', menu: 'format' } }
+  { id: 'font', nameEn: 'Font', nameZh: '字符', foldP: 50, items: [
+    { id: 'strong',    icon: 'bold',      labelEn: 'Bold',     labelZh: '加粗',     p: 95, act: { t: 'cmd', name: 'toggleFormat', args: ['strong'] } },
+    { id: 'emphasis',  icon: 'italic',    labelEn: 'Italic',   labelZh: '斜体',     p: 80, act: { t: 'cmd', name: 'toggleFormat', args: ['emphasis'] } },
+    { id: 'underline', icon: 'underline', labelEn: 'Underline', labelZh: '下划线',  p: 62, act: { t: 'cmd', name: 'toggleFormat', args: ['underline'] } },
+    { id: 'highlight', icon: 'highlight', labelEn: 'Highlight', labelZh: '高亮',    p: 25, act: { t: 'cmd', name: 'applyHighlight' } },
+    { id: 'comment',   icon: 'comment',   labelEn: 'Comment',  labelZh: '注释',     p: 12, act: { t: 'cmd', name: 'toggleFormat', args: ['comment'] } },
+    { id: 'fmt',       icon: 'type', caret: true, labelEn: 'More character formats', labelZh: '更多字符格式', p: 100, act: { t: 'menu', menu: 'format' } }
   ]},
-  { name: '段落', foldP: 30, items: [
-    { id: 'bullet',  icon: 'bullet',  label: '无序列表', p: 92, act: { t: 'cmd', name: 'toggleList', args: ['bullet'] } },
-    { id: 'ordered', icon: 'ordered', label: '有序列表', p: 75, act: { t: 'cmd', name: 'toggleList', args: ['ordered'] } },
-    { id: 'task',    icon: 'task',    label: '任务列表', p: 45, act: { t: 'cmd', name: 'toggleList', args: ['task'] } },
-    { id: 'quote',   icon: 'quote',   label: '引用',     p: 30, act: { t: 'cmd', name: 'toggleQuote' } },
-    { id: 'callout', icon: 'callout', label: 'Callout',  p: 15, act: { t: 'cmd', name: 'insertCallout', args: ['note'] } }
+  { id: 'block', nameEn: 'Block', nameZh: '段落', foldP: 30, items: [
+    { id: 'bullet',  icon: 'bullet',  labelEn: 'Bulleted list', labelZh: '无序列表', p: 92, act: { t: 'cmd', name: 'toggleList', args: ['bullet'] } },
+    { id: 'ordered', icon: 'ordered', labelEn: 'Numbered list', labelZh: '有序列表', p: 75, act: { t: 'cmd', name: 'toggleList', args: ['ordered'] } },
+    { id: 'task',    icon: 'task',    labelEn: 'Task list',     labelZh: '任务列表', p: 45, act: { t: 'cmd', name: 'toggleList', args: ['task'] } },
+    { id: 'quote',   icon: 'quote',   labelEn: 'Quote',         labelZh: '引用',     p: 30, act: { t: 'cmd', name: 'toggleQuote' } },
+    { id: 'callout', icon: 'callout', labelEn: 'Callout',       labelZh: 'Callout',  p: 15, act: { t: 'cmd', name: 'insertCallout', args: ['note'] } }
   ]},
-  { name: '插入', foldP: 20, items: [
-    { id: 'table', icon: 'table', label: '表格',        p: 35, act: { t: 'cmd', name: 'insertTable', args: [3, 3] } },
-    { id: 'image', icon: 'image', label: '本地图片',    p: 50, act: { t: 'image' } },
-    { id: 'toc',   icon: 'toc',   label: '目录',        p: 6,  act: { t: 'cmd', name: 'insertToc' } },
-    { id: 'yaml',  icon: 'yaml',  label: 'YAML 元信息', p: 3,  act: { t: 'cmd', name: 'insertFrontMatter' } },
-    { id: 'emoji', icon: 'emoji', label: '表情',        p: 20, act: { t: 'emoji' } },
-    { id: 'code',  icon: 'code',  label: '代码块',      p: 40, act: { t: 'cmd', name: 'insertCodeFence' } }
+  { id: 'insert', nameEn: 'Insert', nameZh: '插入', foldP: 20, items: [
+    { id: 'table', icon: 'table', labelEn: 'Table',        labelZh: '表格',        p: 35, act: { t: 'cmd', name: 'insertTable', args: [3, 3] } },
+    { id: 'image', icon: 'image', labelEn: 'Local image',  labelZh: '本地图片',    p: 50, act: { t: 'image' } },
+    { id: 'toc',   icon: 'toc',   labelEn: 'Table of contents', labelZh: '目录',   p: 6,  act: { t: 'cmd', name: 'insertToc' } },
+    { id: 'yaml',  icon: 'yaml',  labelEn: 'YAML frontmatter', labelZh: 'YAML 元信息', p: 3, act: { t: 'cmd', name: 'insertFrontMatter' } },
+    { id: 'emoji', icon: 'emoji', labelEn: 'Emoji',        labelZh: '表情',        p: 20, act: { t: 'emoji' } },
+    { id: 'code',  icon: 'code',  labelEn: 'Code block',   labelZh: '代码块',      p: 40, act: { t: 'cmd', name: 'insertCodeFence' } }
   ]},
-  { name: '视图', foldP: 10, items: [
-    { id: 'focus',  icon: 'focus',      label: '专注模式', p: 4,  act: { t: 'notice', msg: '专注模式由宿主控制，插件暂无法调用' } },
-    { id: 'full',   icon: 'fullscreen', label: '全屏',     p: 8,  act: { t: 'fullscreen' } },
-    { id: 'read',   icon: 'eye',        label: '阅读模式', p: 2,  act: { t: 'notice', msg: '阅读模式由宿主控制，插件暂无法调用' } }
+  { id: 'view', nameEn: 'View', nameZh: '视图', foldP: 10, items: [
+    { id: 'focus',  icon: 'focus',      labelEn: 'Focus mode',   labelZh: '专注模式', p: 4,  act: { t: 'notice', key: 'ribbon.notice.focus', en: 'Focus mode is controlled by the host and cannot be invoked by plugins yet', zh: '专注模式由宿主控制，插件暂无法调用' } },
+    { id: 'full',   icon: 'fullscreen', labelEn: 'Fullscreen',   labelZh: '全屏',     p: 8,  act: { t: 'fullscreen' } },
+    { id: 'read',   icon: 'eye',        labelEn: 'Reading mode', labelZh: '阅读模式', p: 2,  act: { t: 'notice', key: 'ribbon.notice.read', en: 'Reading mode is controlled by the host and cannot be invoked by plugins yet', zh: '阅读模式由宿主控制，插件暂无法调用' } }
   ]}
 ];
 
 var MENUS = {
   heading: {
-    title: '标题级别',
+    titleEn: 'Heading level',
+    titleZh: '标题级别',
     items: [
-      { label: '标题 1', key: 'Ctrl+1', act: { t: 'cmd', name: 'setHeading', args: [1] } },
-      { label: '标题 2', key: 'Ctrl+2', act: { t: 'cmd', name: 'setHeading', args: [2] } },
-      { label: '标题 3', key: 'Ctrl+3', act: { t: 'cmd', name: 'setHeading', args: [3] } },
-      { label: '标题 4', key: 'Ctrl+4', act: { t: 'cmd', name: 'setHeading', args: [4] } },
-      { label: '标题 5', key: 'Ctrl+5', act: { t: 'cmd', name: 'setHeading', args: [5] } },
-      { label: '标题 6', key: 'Ctrl+6', act: { t: 'cmd', name: 'setHeading', args: [6] } },
-      { label: '正文',   key: 'Ctrl+0', act: { t: 'heading', level: 0 } }
+      { labelEn: 'Heading 1', labelZh: '标题 1', key: 'Ctrl+1', act: { t: 'cmd', name: 'setHeading', args: [1] } },
+      { labelEn: 'Heading 2', labelZh: '标题 2', key: 'Ctrl+2', act: { t: 'cmd', name: 'setHeading', args: [2] } },
+      { labelEn: 'Heading 3', labelZh: '标题 3', key: 'Ctrl+3', act: { t: 'cmd', name: 'setHeading', args: [3] } },
+      { labelEn: 'Heading 4', labelZh: '标题 4', key: 'Ctrl+4', act: { t: 'cmd', name: 'setHeading', args: [4] } },
+      { labelEn: 'Heading 5', labelZh: '标题 5', key: 'Ctrl+5', act: { t: 'cmd', name: 'setHeading', args: [5] } },
+      { labelEn: 'Heading 6', labelZh: '标题 6', key: 'Ctrl+6', act: { t: 'cmd', name: 'setHeading', args: [6] } },
+      { labelEn: 'Body text', labelZh: '正文',   key: 'Ctrl+0', act: { t: 'heading', level: 0 } }
     ]
   },
   format: {
-    title: '更多字符格式',
+    titleEn: 'More character formats',
+    titleZh: '更多字符格式',
     items: [
-      { label: '下划线',   key: 'Ctrl+U',       act: { t: 'cmd', name: 'toggleFormat', args: ['underline'] } },
-      { label: '上标',     key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['superscript'] } },
-      { label: '下标',     key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['subscript'] } },
-      { label: '行内公式', key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['inlineMath'] } },
-      { label: '链接',     key: 'Ctrl+K',       act: { t: 'cmd', name: 'insertLink' } },
+      { labelEn: 'Underline',    labelZh: '下划线',   key: 'Ctrl+U',       act: { t: 'cmd', name: 'toggleFormat', args: ['underline'] } },
+      { labelEn: 'Superscript',  labelZh: '上标',     key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['superscript'] } },
+      { labelEn: 'Subscript',    labelZh: '下标',     key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['subscript'] } },
+      { labelEn: 'Inline math',  labelZh: '行内公式', key: '',             act: { t: 'cmd', name: 'toggleFormat', args: ['inlineMath'] } },
+      { labelEn: 'Link',         labelZh: '链接',     key: 'Ctrl+K',       act: { t: 'cmd', name: 'insertLink' } },
       { sep: true },
-      { label: '分隔线',   key: 'Ctrl+Alt+-',   act: { t: 'cmd', name: 'insertHorizontalRule' } },
-      { label: '脚注',     key: 'Ctrl+Alt+R',   act: { t: 'cmd', name: 'insertFootnote' } },
-      { label: '公式块',   key: '',             act: { t: 'cmd', name: 'insertMathBlock' } },
-      { label: '清除格式', key: 'Ctrl+\\',      act: { t: 'cmd', name: 'clearFormat' } }
+      { labelEn: 'Horizontal rule', labelZh: '分隔线', key: 'Ctrl+Alt+-',  act: { t: 'cmd', name: 'insertHorizontalRule' } },
+      { labelEn: 'Footnote',     labelZh: '脚注',     key: 'Ctrl+Alt+R',   act: { t: 'cmd', name: 'insertFootnote' } },
+      { labelEn: 'Math block',   labelZh: '公式块',   key: '',             act: { t: 'cmd', name: 'insertMathBlock' } },
+      { labelEn: 'Clear formatting', labelZh: '清除格式', key: 'Ctrl+\\',  act: { t: 'cmd', name: 'clearFormat' } }
     ]
   }
 };
@@ -114,6 +117,8 @@ var EMOJIS = ['😀','😄','😊','🙂','😉','😍','🤔','😅','😮','�
 
 /* ---------------- 运行期状态 ---------------- */
 var ctx = null;
+var I18N = null;   /* ctx.i18n；旧宿主为 null */
+var EN = false;    /* 当前界面是否英文 */
 var cfg = { collapsed: false, hideNative: false, density: 'comfortable', hidden: false };
 var root = null;
 var pop = null;
@@ -124,6 +129,20 @@ var grpEls = [];          /* 每组 DOM 引用，供显示/隐藏时改列数 */
 var foldList = [];        /* 当前展开的折叠组条目 */
 
 /* ---------------- 工具 ---------------- */
+/* 运行期取译文：优先走宿主 i18n，旧宿主没有或取不到时回退中文 */
+function t(key, en, zh) {
+  if (I18N && typeof I18N.t === 'function') {
+    try { var s = I18N.t(key, { en: en, zh: zh }); if (typeof s === 'string' && s) return s; } catch (e) { /* 旧宿主忽略 */ }
+  }
+  return zh;
+}
+
+function groupName(g) { return t('ribbon.group.' + g.id, g.nameEn, g.nameZh); }
+
+function itemLabel(it) { return t('ribbon.item.' + it.id, it.labelEn, it.labelZh); }
+
+function itemText(it) { return it.txtEn ? t('ribbon.item.' + it.id + '.txt', it.txtEn, it.txtZh) : it.txt; }
+
 function el(tag, cls, html) {
   var n = document.createElement(tag);
   if (cls) n.className = cls;
@@ -236,7 +255,7 @@ function startScopeWatch() {
 
 function safe(fn) {
   try { return fn(); } catch (e) {
-    if (ctx) ctx.ui.notice('操作失败：' + (e && e.message ? e.message : e), { kind: 'error' });
+    if (ctx) ctx.ui.notice(t('ribbon.notice.fail', 'Operation failed: ', '操作失败：') + (e && e.message ? e.message : e), { kind: 'error' });
     return undefined;
   }
 }
@@ -305,6 +324,9 @@ function buildCSS() {
     /* 极窄兜底：连折叠后的宽度都不够时，chip 再收一档 */
     '.mzr-ribbon.mzr-tight .mzr-fold{--foldw:28px;gap:0;font-size:9px}',
     '.mzr-ribbon.mzr-tight .mzr-fold svg{width:7px;height:7px}',
+    /* 英文组名更长，折叠 chip 留出更宽一档（与 JS 的 FOLD_W / FOLD_W_TIGHT 保持一致：72-16=56，64-16=48） */
+    '.mzr-ribbon.mzr-en .mzr-fold{--foldw:56px}',
+    '.mzr-ribbon.mzr-en.mzr-tight .mzr-fold{--foldw:48px}',
     '.mzr-grp.mzr-folded .mzr-items{display:none}',
     '.mzr-grp.mzr-folded .mzr-fold{display:flex}',
     '.mzr-grp.mzr-folded .mzr-label{display:none}',
@@ -344,6 +366,7 @@ function buildCSS() {
     'font-size:12.5px;color:var(--ui-text,var(--text-color,#222));cursor:pointer}',
     '.mzr-pop-item:hover{background:var(--ui-hover,rgba(128,128,128,.12))}',
     '.mzr-pop-item .gi{width:16px;display:flex;justify-content:center;flex:none;opacity:.8}',
+    '.mzr-pop-item .gi.gi-txt{width:auto;min-width:12px;white-space:nowrap}',
     '.mzr-pop-item .k{margin-left:auto;font-size:11px;opacity:.45;font-variant-numeric:tabular-nums}',
     '.mzr-pop-sec{font-size:10.5px;letter-spacing:.05em;opacity:.42;padding:5px 8px 2px}',
     '.mzr-pop-sep{height:1px;margin:4px 6px;background:var(--ui-border,rgba(128,128,128,.18))}',
@@ -361,35 +384,45 @@ function buildCSS() {
 
 /* ---------------- 构建 DOM ---------------- */
 function buildItem(it) {
-  var html = it.txt ? it.txt : svg(it.icon, 15);
+  var text = itemText(it);
+  var html = text ? text : svg(it.icon, 15);
   if (it.caret) html += '<span class="car">' + svg('caret', 8) + '</span>';
-  var cls = 'mzr-btn' + (it.txt ? ' txt' : '') + (it.cjk ? ' cjk' : '') + (it.caret ? ' has-car' : '');
-  return '<button type="button" class="' + cls + '" data-id="' + it.id + '" title="' + it.label + '" aria-label="' + it.label + '">' + html + '</button>';
+  var cls = 'mzr-btn' + (text ? ' txt' : '') + (it.cjk ? ' cjk' : '') + (it.caret ? ' has-car' : '');
+  var label = itemLabel(it);
+  return '<button type="button" class="' + cls + '" data-id="' + it.id + '" title="' + label + '" aria-label="' + label + '">' + html + '</button>';
 }
 
 function buildHTML() {
   var out = ['<div class="mzr-scroll">'];
   for (var g = 0; g < GROUPS.length; g++) {
     var grp = GROUPS[g];
+    var gname = groupName(grp);
     /* 行优先：每行 2 个，列数 = ceil(n/2)。这样同组内的相邻两项（如撤销/重做）保持并排 */
     var cols = Math.ceil(grp.items.length / 2);
-    out.push('<div class="mzr-grp" data-group="' + grp.name + '">');
+    out.push('<div class="mzr-grp" data-group="' + grp.id + '">');
     out.push('<div class="mzr-items" style="--cols:' + cols + '">');
     for (var i = 0; i < grp.items.length; i++) out.push(buildItem(grp.items[i]));
     out.push('</div>');
     /* 折叠入口：本组放不下时只留这一个按钮，弹出该组全部功能 */
-    out.push('<button type="button" class="mzr-fold" data-fold="' + grp.name + '" title="' + grp.name + '（本组已收起，点击展开）">' +
-      grp.name + svg('caret', 8) + '</button>');
-    out.push('<div class="mzr-label">' + grp.name + '</div>');
+    out.push('<button type="button" class="mzr-fold" data-fold="' + grp.id + '" title="' + gname +
+      t('ribbon.fold.suffix', ' (group collapsed, click to expand)', '（本组已收起，点击展开）') + '">' +
+      gname + svg('caret', 8) + '</button>');
+    out.push('<div class="mzr-label">' + gname + '</div>');
     out.push('</div>');
   }
   out.push('</div>');
   out.push('<div class="mzr-tgts">');
+  var colAria = cfg.collapsed
+    ? t('ribbon.collapse.expand', 'Expand toolbar', '展开工具栏')
+    : t('ribbon.collapse.collapse', 'Collapse toolbar', '收起工具栏');
+  var colTitle = cfg.collapsed
+    ? t('ribbon.collapse.expand', 'Expand toolbar', '展开工具栏')
+    : t('ribbon.collapse.collapseTitle', 'Collapse toolbar (keep only the group bar)', '收起工具栏（只留组名条）');
   out.push('<button type="button" class="mzr-toggle mzr-fold-btn" data-toggle="collapse" aria-label="' +
-    (cfg.collapsed ? '展开工具栏' : '收起工具栏') + '" title="' +
-    (cfg.collapsed ? '展开工具栏' : '收起工具栏（只留组名条）') + '">' + svg('chevron', 11) + '</button>');
-  out.push('<button type="button" class="mzr-toggle mzr-hide" data-toggle="hide" aria-label="完全隐藏工具栏" ' +
-    'title="完全隐藏 Ribbon（回到原生格式栏，可从这里或命令面板恢复）">' + svg('hide', 13) + '</button>');
+    colAria + '" title="' + colTitle + '">' + svg('chevron', 11) + '</button>');
+  out.push('<button type="button" class="mzr-toggle mzr-hide" data-toggle="hide" aria-label="' +
+    t('ribbon.hide.label', 'Hide toolbar completely', '完全隐藏工具栏') + '" ' +
+    'title="' + t('ribbon.hide.title', 'Hide Ribbon completely (restore the native format bar; recover from here or the command palette)', '完全隐藏 Ribbon（回到原生格式栏，可从这里或命令面板恢复）') + '">' + svg('hide', 13) + '</button>');
   out.push('</div>');
   return out.join('');
 }
@@ -397,7 +430,7 @@ function buildHTML() {
 /* 收起态：全部组压成组名 pill */
 function allFolded() {
   var o = {};
-  for (var i = 0; i < GROUPS.length; i++) o[GROUPS[i].name] = 1;
+  for (var i = 0; i < GROUPS.length; i++) o[GROUPS[i].id] = 1;
   return o;
 }
 
@@ -406,10 +439,14 @@ function toggleCollapse() {
   cfg.collapsed = !cfg.collapsed;
   if (root) {
     root.classList.toggle('collapsed', cfg.collapsed);
-    var t = root.querySelector('.mzr-fold-btn');
-    if (t) {
-      t.setAttribute('title', cfg.collapsed ? '展开工具栏' : '收起工具栏（只留组名条）');
-      t.setAttribute('aria-label', cfg.collapsed ? '展开工具栏' : '收起工具栏');
+    var btn = root.querySelector('.mzr-fold-btn');
+    if (btn) {
+      btn.setAttribute('title', cfg.collapsed
+        ? t('ribbon.collapse.expand', 'Expand toolbar', '展开工具栏')
+        : t('ribbon.collapse.collapseTitle', 'Collapse toolbar (keep only the group bar)', '收起工具栏（只留组名条）'));
+      btn.setAttribute('aria-label', cfg.collapsed
+        ? t('ribbon.collapse.expand', 'Expand toolbar', '展开工具栏')
+        : t('ribbon.collapse.collapse', 'Collapse toolbar', '收起工具栏'));
     }
     lastW = -1;
     applyFold(cfg.collapsed ? allFolded() : {});
@@ -435,8 +472,8 @@ function setHidden(v, quiet) {
   try { ctx.settings.set({ hidden: cfg.hidden }); } catch (e) { /* ignore */ }
   if (!quiet) {
     ctx.ui.notice(cfg.hidden
-      ? 'Ribbon 已完全隐藏，原生格式栏已恢复。恢复方式：双击编辑区顶部边缘 / 命令面板搜索「Ribbon」/ 插件设置开关'
-      : 'Ribbon 已恢复显示');
+      ? t('ribbon.notice.hidden', 'Ribbon is completely hidden and the native format bar is restored. To bring it back: double-click the top edge of the editor / search "Ribbon" in the command palette / toggle the plugin setting', 'Ribbon 已完全隐藏，原生格式栏已恢复。恢复方式：双击编辑区顶部边缘 / 命令面板搜索「Ribbon」/ 插件设置开关')
+      : t('ribbon.notice.restored', 'Ribbon restored', 'Ribbon 已恢复显示'));
   }
 }
 
@@ -480,9 +517,9 @@ function activateRibbon() {
   var host = pickHost();
   if (!host) return false;
 
-  root = el('div', 'mzr-ribbon' + (cfg.collapsed ? ' collapsed' : '') + (cfg.density === 'compact' ? ' compact' : ''));
+  root = el('div', 'mzr-ribbon' + (EN ? ' mzr-en' : '') + (cfg.collapsed ? ' collapsed' : '') + (cfg.density === 'compact' ? ' compact' : ''));
   root.setAttribute('role', 'toolbar');
-  root.setAttribute('aria-label', 'Ribbon 工具栏');
+  root.setAttribute('aria-label', t('ribbon.root.label', 'Ribbon toolbar', 'Ribbon 工具栏'));
   root.innerHTML = buildHTML();
   host.insertBefore(root, host.firstChild);
   cacheRefs();
@@ -552,7 +589,7 @@ function run(item, btn) {
       else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
     });
   }
-  else if (a.t === 'notice') { ctx.ui.notice(a.msg, { kind: 'error' }); }
+  else if (a.t === 'notice') { ctx.ui.notice(t(a.key, a.en, a.zh), { kind: 'error' }); }
   closePop();
   syncState();
 }
@@ -576,7 +613,7 @@ function toParagraph() {
   if (!ok) {
     try { ctx.editor.runCommand('setHeading', '0'); ok = true; } catch (e2) { ok = false; }
   }
-  if (!ok) ctx.ui.notice('「正文」需要降标题，当前 SDK 未提供对应命令', { kind: 'error' });
+  if (!ok) ctx.ui.notice(t('ribbon.notice.bodyFail', 'Body text requires demoting the heading, but the current SDK does not expose a matching command', '「正文」需要降标题，当前 SDK 未提供对应命令'), { kind: 'error' });
 }
 
 function insertImage() {
@@ -592,9 +629,9 @@ function insertImage() {
       return ctx.vault.writeBlob(path, new Blob([buf], { type: f.type || 'image/png' }));
     }).then(function () {
       ctx.active.insert('![](' + encodeURI(path) + ')');
-      ctx.ui.notice('已插入 ' + path);
+      ctx.ui.notice(t('ribbon.notice.imageOk', 'Inserted ', '已插入 ') + path);
     }).catch(function (e) {
-      ctx.ui.notice('图片插入失败：' + (e && e.message ? e.message : e), { kind: 'error' });
+      ctx.ui.notice(t('ribbon.notice.imageFail', 'Image insertion failed: ', '图片插入失败：') + (e && e.message ? e.message : e), { kind: 'error' });
     }).then(function () { input.remove(); });
   };
   document.body.appendChild(input);
@@ -643,7 +680,8 @@ function openMenu(key, btn) {
   for (var i = 0; i < m.items.length; i++) {
     var it = m.items[i];
     if (it.sep) { html.push('<div class="mzr-pop-sep"></div>'); continue; }
-    html.push('<div class="mzr-pop-item" data-i="' + i + '"><span>' + it.label + '</span>' +
+    html.push('<div class="mzr-pop-item" data-i="' + i + '"><span>' +
+      t('ribbon.menu.' + key + '.item.' + i, it.labelEn, it.labelZh) + '</span>' +
       (it.key ? '<span class="k">' + it.key + '</span>' : '') + '</div>');
   }
   pop.innerHTML = html.join('');
@@ -659,17 +697,17 @@ function openFold(name, btn) {
   if (popOwner === 'fold' && pop.classList.contains('show')) { closePop(); return; }
 
   var grp = null;
-  for (var g = 0; g < GROUPS.length; g++) if (GROUPS[g].name === name) grp = GROUPS[g];
+  for (var g = 0; g < GROUPS.length; g++) if (GROUPS[g].id === name) grp = GROUPS[g];
   if (!grp) return;
 
   foldList = grp.items.slice();
-  var html = ['<div class="mzr-pop-sec">' + name + '</div>'];
+  var html = ['<div class="mzr-pop-sec">' + groupName(grp) + '</div>'];
   for (var i = 0; i < grp.items.length; i++) {
     var it = grp.items[i];
     var ic = it.icon
       ? '<span class="gi">' + svg(it.icon, 14) + '</span>'
-      : '<span class="gi" style="font:600 11px/1 inherit;opacity:.7">' + (it.txt || '') + '</span>';
-    html.push('<div class="mzr-pop-item" data-i="' + i + '">' + ic + '<span>' + it.label + '</span></div>');
+      : '<span class="gi gi-txt" style="font:600 10px/1 inherit;opacity:.7">' + (itemText(it) || '') + '</span>';
+    html.push('<div class="mzr-pop-item" data-i="' + i + '">' + ic + '<span>' + itemLabel(it) + '</span></div>');
   }
   pop.innerHTML = html.join('');
   pop.className = 'mzr-pop show';
@@ -780,7 +818,8 @@ function fullCounts() {
   return a;
 }
 
-/* 折叠后整组的宽度：chip 34px + 组左右内边距 16px */
+/* 折叠后整组的宽度：chip 宽度 + 组左右内边距 16px。
+   默认中文档位（34 / 28），activate 时按界面语言切到英文档位（56 / 48）。 */
 var FOLD_W = 34 + GRP_PAD;
 var FOLD_W_TIGHT = 28 + GRP_PAD;
 
@@ -797,7 +836,7 @@ function widthWith(folded, bw, fw) {
   var t = 0;
   var w0 = fw || FOLD_W;
   for (var i = 0; i < GROUPS.length; i++) {
-    t += folded[GROUPS[i].name] ? w0 : groupW(GROUPS[i].items.length, bw);
+    t += folded[GROUPS[i].id] ? w0 : groupW(GROUPS[i].items.length, bw);
   }
   return t;
 }
@@ -807,7 +846,7 @@ function applyFold(folded) {
   for (var g = 0; g < GROUPS.length; g++) {
     var box = grpEls[g];
     if (!box) continue;
-    var on = !!folded[GROUPS[g].name];
+    var on = !!folded[GROUPS[g].id];
     box.wrap.classList.toggle('mzr-folded', on);
     if (!on) box.items.style.setProperty('--cols', colsOf(GROUPS[g].items.length));
   }
@@ -854,7 +893,7 @@ function fit(force) {
   var order = foldOrder();
   for (var k = 0; k < order.length; k++) {
     if (widthWith(folded, bw) <= avail) break;
-    folded[GROUPS[order[k]].name] = 1;
+    folded[GROUPS[order[k]].id] = 1;
   }
   applyFold(folded);
 
@@ -886,6 +925,14 @@ function onDocDown(e) {
 module.exports = {
   async activate(c) {
     ctx = c;
+    I18N = ctx.i18n || null;
+    EN = false;
+    if (I18N && typeof I18N.language === 'function') {
+      try { EN = /^en/i.test(String(I18N.language() || '')); } catch (e) { EN = false; }
+    }
+    /* 英文组名更长，折叠 chip 与宽度计算同步切到英文档位（与 CSS 的 --foldw 保持一致） */
+    FOLD_W = (EN ? 56 : 34) + GRP_PAD;
+    FOLD_W_TIGHT = (EN ? 48 : 28) + GRP_PAD;
     var saved = {};
     try { saved = (await ctx.settings.get()) || {}; } catch (e) { saved = {}; }
     cfg.collapsed = !!saved.collapsed;
@@ -903,10 +950,13 @@ module.exports = {
 
     try {
       ctx.settings.defineSchema([
-        { key: 'collapsed', label: '默认折叠（单行）', type: 'boolean' },
-        { key: 'hidden', label: '完全隐藏 Ribbon（改用原生格式栏）', type: 'boolean' },
-        { key: 'hideNative', label: '隐藏原生格式栏（默认开启）', type: 'boolean' },
-        { key: 'density', label: '密度', type: 'select', options: [['comfortable', '标准'], ['compact', '紧凑']] }
+        { key: 'collapsed', label: t('ribbon.setting.collapsed', 'Collapsed by default (single row)', '默认折叠（单行）'), type: 'boolean' },
+        { key: 'hidden', label: t('ribbon.setting.hidden', 'Hide Ribbon completely (use the native format bar)', '完全隐藏 Ribbon（改用原生格式栏）'), type: 'boolean' },
+        { key: 'hideNative', label: t('ribbon.setting.hideNative', 'Hide native format bar (on by default)', '隐藏原生格式栏（默认开启）'), type: 'boolean' },
+        { key: 'density', label: t('ribbon.setting.density', 'Density', '密度'), type: 'select', options: [
+          ['comfortable', t('ribbon.setting.density.comfortable', 'Comfortable', '标准')],
+          ['compact', t('ribbon.setting.density.compact', 'Compact', '紧凑')]
+        ] }
       ]);
     } catch (e) { /* 旧版本 SDK 无 defineSchema */ }
 
@@ -924,7 +974,7 @@ module.exports = {
     ctx.onDispose(function () { style.remove(); });
 
     if (!activateRibbon()) {
-      ctx.ui.notice('Ribbon 工具栏：找不到编辑器容器，未挂载', { kind: 'error' });
+      ctx.ui.notice(t('ribbon.notice.mountFail', 'Ribbon toolbar: editor container not found; not mounted', 'Ribbon 工具栏：找不到编辑器容器，未挂载'), { kind: 'error' });
       return;
     }
 
@@ -957,22 +1007,24 @@ module.exports = {
     try {
       ctx.ui.command({
         id: 'toggle-collapse',
-        name: 'Ribbon：收起 / 展开工具栏',
+        name: t('ribbon.command.toggleCollapse', 'Ribbon: Collapse / expand toolbar', 'Ribbon：收起 / 展开工具栏'),
         run: function () { toggleCollapse(); }
       });
       ctx.ui.command({
         id: 'toggle-hidden',
-        name: 'Ribbon：显示 / 隐藏工具栏',
+        name: t('ribbon.command.toggleHidden', 'Ribbon: Show / hide toolbar', 'Ribbon：显示 / 隐藏工具栏'),
         run: function () { setHidden(!cfg.hidden); }
       });
       ctx.ui.command({
         id: 'toggle-native',
-        name: 'Ribbon：显示 / 隐藏原生格式栏',
+        name: t('ribbon.command.toggleNative', 'Ribbon: Show / hide native format bar', 'Ribbon：显示 / 隐藏原生格式栏'),
         run: function () {
           cfg.hideNative = !cfg.hideNative;
           applyScope();
           ctx.settings.set({ hideNative: cfg.hideNative });
-          ctx.ui.notice(cfg.hideNative ? '已隐藏原生格式栏' : '已恢复原生格式栏');
+          ctx.ui.notice(cfg.hideNative
+            ? t('ribbon.notice.nativeHidden', 'Native format bar hidden', '已隐藏原生格式栏')
+            : t('ribbon.notice.nativeRestored', 'Native format bar restored', '已恢复原生格式栏'));
         }
       });
     } catch (e) { /* ignore */ }
@@ -1046,4 +1098,9 @@ function cleanup() {
   document.body.classList.remove('mzr-hide-native');
   var st = document.querySelectorAll('style[data-mzr]');
   for (var j = 0; j < st.length; j++) st[j].remove();
+  /* 重置 i18n 状态与折叠宽度，回到中文默认档位 */
+  I18N = null;
+  EN = false;
+  FOLD_W = 34 + GRP_PAD;
+  FOLD_W_TIGHT = 28 + GRP_PAD;
 }
