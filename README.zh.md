@@ -25,7 +25,7 @@ Morz 编辑器的 Ribbon 风格格式工具栏插件。
 
 **插件市场**：Morz → 设置 → 第三方插件 → 市场 → 搜索「Ribbon 工具栏」（英文界面搜 "Ribbon Toolbar"）。
 
-**手动**：把 `manifest.json`、`main.js`、`icon.svg` 放进 `%APPDATA%\com.morz.editor\plugins\morz-ribbon\`，再到设置 → 第三方插件 → **刷新** → 启用。
+**手动**：把 `manifest.json`、`main.js`、`icon.svg` 放进 `%APPDATA%\com.morz.editor\plugins\morz-ribbon-toolbar\`，再到设置 → 第三方插件 → **刷新** → 启用。
 目录不对时：设置 → 第三方插件 → 「打开目录」，把本文件夹复制进去后刷新。
 
 ## 行为
@@ -72,6 +72,7 @@ Morz 编辑器的 Ribbon 风格格式工具栏插件。
 
 ## 更新记录
 
+- **0.2.0** 采用官方建议的 `morz.` id 前缀：manifest 的 `id` 由 `morz-ribbon` 改为 `morz.ribbon-toolbar`，本说明里的手动安装目录同步为 `plugins\morz-ribbon-toolbar\`。无功能改动。注意：设置按插件 id 隔离存放，偏好会重置一次；旧 `morz-ribbon` 安装会在市场里显示为另一个条目
 - **0.1.7** 补齐 i18n 支持，并按语言拆分说明文件。`manifest.json` 的 `name` / `description` 改为英文规范名并补 `nameI18n.zh` / `descriptionI18n.zh`，新增 `category: editing`；`main.js` 全部用户可见文案（按钮标签、菜单、弹层、通知、设置表单、命令名、ARIA 标签）改走 `ctx.i18n.t(key, { en, zh })` 并实时获取，跟随宿主界面语言，旧宿主没有 `ctx.i18n` 时回退中文。英文组名更长，折叠组 chip 增加英文宽度档（`mzr-en`）并与宽度计算同步。顺带修复折叠弹层里文字图标（`Body` / `正文`）被压在 16px 内与右侧标签粘连的问题。`README.md` 改为英文，中文说明移至 `README.zh.md`
 - **0.1.6** 修复「插件不兼容，被强制停用」：`minAppVersion` 由 `0.3.0` 降到 `0.1.0`。Morz 存在两套版本号——对外 `0.1.x`（当前 0.1.15）与核心 `0.3.x`（exe 内 0.3.15），门槛写成 `0.3.0` 后按对外版本比较即判定「需要更新 Morz」，插件被停用。顺带核对 SDK 能力集 v1.2：`ctx.editor.view/cm/runCommand`、`ctx.views.active/onChange`、`ctx.ui.floatingHost`、`ctx.settings.*`、`ctx.timers`、`ctx.onDispose` 均在契约内，代码无需改动
 - **0.1.5** 新增「完全隐藏」按钮（斜杠眼睛）：一键让 Ribbon 从任何视图消失并归还原生格式栏，双击编辑区顶部 / 命令面板 / 设置开关三处可恢复。**同时修掉一个 CSS 结构错误**：`.mzr-ribbon` 规则里被插进了一条 `.mzr-ribbon.is-off{display:none}`，导致整条规则连同 `padding` / `width` 一起作废、`is-off` 的隐藏从未生效——这也是此前「非 md 视图照样显示 Ribbon」的直接原因
@@ -86,8 +87,8 @@ Morz 编辑器的 Ribbon 风格格式工具栏插件。
 | 项 | 值 |
 |---|---|
 | 仓库 | https://github.com/juestchaos/morz-ribbon-style-toolbar |
-| 插件 id | `morz-ribbon` |
-| 版本 / tag | `0.1.7` |
+| 插件 id | `morz.ribbon-toolbar` |
+| 版本 / tag | `0.2.0` |
 | Release | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases |
 | 最低客户端 | `0.1.0`（不设门槛；客户端 0.1.x 对外版本与 0.3.x 核心版本并存，门槛写死会误判） |
 | 入口 | `main.js`，导出 `activate` / `deactivate` |

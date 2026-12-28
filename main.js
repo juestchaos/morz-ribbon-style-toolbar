@@ -1,4 +1,4 @@
-/* morz-ribbon v0.1.7 — 把 Morz 单行格式工具栏重排为分组 Ribbon
+/* morz.ribbon-toolbar v0.2.0 — 把 Morz 单行格式工具栏重排为分组 Ribbon
  * 功能范围与原生 .toolbar-top 的 25 个按钮一一对应，不新增、不删减。
  * i18n：manifest 提供中英文元信息，运行期文案统一走 ctx.i18n.t(key, { en, zh }) 实时获取，旧宿主无 ctx.i18n 时回退中文。
  * 依赖公开 SDK：ctx.editor.runCommand / ctx.active / ctx.editor.view / ctx.vault.writeBlob

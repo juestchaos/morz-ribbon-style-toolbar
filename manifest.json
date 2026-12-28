@@ -1,10 +1,10 @@
 {
-  "id": "morz-ribbon",
+  "id": "morz.ribbon-toolbar",
   "name": "Ribbon Toolbar",
   "nameI18n": {
     "zh": "Ribbon 工具栏"
   },
-  "version": "0.1.7",
+  "version": "0.2.0",
   "description": "Turns the single-row formatting bar into a two-row grouped Ribbon; hides the native format bar when enabled and folds groups automatically on narrow screens.",
   "descriptionI18n": {
     "zh": "把单行格式栏重排为两行分组 Ribbon，启用即隐藏原生格式栏，窄屏自动折叠"

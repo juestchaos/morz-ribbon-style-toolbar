@@ -25,7 +25,7 @@ Row-major, two items per row in each group (columns = ⌈items / 2⌉), so seman
 
 **Plugin marketplace**: Morz → Settings → Third-party plugins → Marketplace → search for "Ribbon Toolbar".
 
-**Manual**: copy `manifest.json`, `main.js`, and `icon.svg` into `%APPDATA%\com.morz.editor\plugins\morz-ribbon\`, then go to Settings → Third-party plugins → **Refresh** → enable.
+**Manual**: copy `manifest.json`, `main.js`, and `icon.svg` into `%APPDATA%\com.morz.editor\plugins\morz-ribbon-toolbar\`, then go to Settings → Third-party plugins → **Refresh** → enable.
 If that directory does not exist: Settings → Third-party plugins → "Open folder", copy this folder in, then refresh.
 
 ## Behavior
@@ -72,6 +72,7 @@ If that directory does not exist: Settings → Third-party plugins → "Open fol
 
 ## Changelog
 
+- **0.2.0** Adopted the recommended `morz.` plugin id prefix: the manifest `id` changed from `morz-ribbon` to `morz.ribbon-toolbar`, and the manual install folder in this README follows it (`plugins\morz-ribbon-toolbar\`). No functional changes. Note that settings are keyed by plugin id, so preferences reset once, and older `morz-ribbon` installs appear as a separate marketplace entry
 - **0.1.7** Added i18n support and split the README by language. `manifest.json` now uses English `name` / `description` with `nameI18n.zh` / `descriptionI18n.zh` and `category: editing`; every user-visible string in `main.js` (button labels, menus, popups, notices, settings schema, command names, ARIA labels) now goes through `ctx.i18n.t(key, { en, zh })` and follows the host UI language, falling back to Chinese on hosts without `ctx.i18n`. English group names are wider, so folded group chips get a wider width tier (`mzr-en`) synced with the width calculation. Also fixed text-icon glyphs in the fold popup being squeezed into 16px and touching the label. `README.md` is now English, with the Chinese version in `README.zh.md`
 - **0.1.6** Fixed "plugin incompatible and force-disabled": lowered `minAppVersion` from `0.3.0` to `0.1.0`. Morz carries two version series — the public `0.1.x` (currently 0.1.15) and the core `0.3.x` (0.3.15 inside the exe); a `0.3.0` threshold compared against the public version was treated as "Morz needs an update" and disabled the plugin. Also verified against SDK capability set v1.2: `ctx.editor.view/cm/runCommand`, `ctx.views.active/onChange`, `ctx.ui.floatingHost`, `ctx.settings.*`, `ctx.timers`, and `ctx.onDispose` are all within contract, so no code change was needed
 - **0.1.5** Added the "Fully hidden" button (crossed-out eye): hides the Ribbon from every view in one click and restores the native format bar; recoverable via double-click on the top of the editor, the command palette, or the settings switch. **Also fixed a CSS structure bug**: a `.mzr-ribbon.is-off{display:none}` rule had been inserted inside the `.mzr-ribbon` rule, invalidating the whole rule including `padding` / `width` and making `is-off` hiding never take effect — the direct cause of "Ribbon still shows in non-md views"
@@ -86,8 +87,8 @@ If that directory does not exist: Settings → Third-party plugins → "Open fol
 | Item | Value |
 |---|---|
 | Repository | https://github.com/juestchaos/morz-ribbon-style-toolbar |
-| Plugin id | `morz-ribbon` |
-| Version / tag | `0.1.7` |
+| Plugin id | `morz.ribbon-toolbar` |
+| Version / tag | `0.2.0` |
 | Releases | https://github.com/juestchaos/morz-ribbon-style-toolbar/releases |
 | Minimum client | `0.1.0` (no gate; the public 0.1.x and core 0.3.x series coexist, a hard threshold causes false mismatches) |
 | Entry | `main.js`, exports `activate` / `deactivate` |
